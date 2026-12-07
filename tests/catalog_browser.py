@@ -21,6 +21,7 @@ def check_catalog():
         article = page.locator("article").filter(has_text=title)
         expect(article.get_by_role("link", name="Репозиторий")).to_be_visible()
         article.get_by_text("Изменить").click()
+        expect(card.get_by_label("Название", exact=True)).to_have_value(title)
         card.get_by_label("Статус").select_option("В работе")
         card.get_by_label("Технологии", exact=False).fill("FastAPI\nMongoDB")
         card.get_by_label("Имя ссылки").fill("Документация")
