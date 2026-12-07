@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учебные проекты</title>
+<style>
+body{max-width:60rem;margin:auto;padding:1.5rem;font:1rem/1.5 system-ui;color:#192a37;background:#f5f7f8}
+section,article{padding:1rem;margin:1rem 0;background:white;border:1px solid #cad3d8;border-radius:.5rem}
+input,textarea,select,button{font:inherit;padding:.35rem;margin:.2rem}label{display:block}button{cursor:pointer}
+#errors{color:#982800}textarea{vertical-align:top;max-width:95%}a{overflow-wrap:anywhere}
+</style>
+<main><h1>Учебные проекты</h1><p id="errors" role="alert"></p>
+<section><h2>Каталог</h2><form id="filters">
+<label>Часть названия <input name="q"></label><label>Технология <input name="technology"></label>
+<label>Статус <select name="status"><option value="">Все статусы</option></select></label>
+<button>Найти</button></form><div id="list"></div></section>
+<section><h2 id="heading">Новый проект</h2><form id="card">
+<label>Название <input name="title" required></label><label>Описание <textarea name="description"></textarea></label>
+<label>Статус <select name="status"></select></label>
+<label>Технологии (по одной в строке) <textarea name="technologies"></textarea></label>
+<fieldset><legend>Ссылки</legend><div id="links"></div><button type="button" id="add">Добавить ссылку</button></fieldset>
+<button>Сохранить</button><button type="button" id="clear">Новый проект</button></form></section>
+<section><h2>Отчёт по всем проектам</h2><button id="refresh">Обновить отчёт</button><p id="counts"></p></section></main>
+<script src="/catalog.js"></script></html>

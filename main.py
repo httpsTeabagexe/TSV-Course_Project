@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import contextmanager_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pymongo.errors import ConnectionFailure
 
 from api_client import read_json
@@ -122,3 +122,13 @@ def delete_project(project_id: UUID, request: Request) -> Response:
 @app.get("/report", summary="Получить сводку сервиса отчётов", responses={502: {"model": APIError}})
 def report() -> dict[ProjectStatus, int]:
     return read_json(os.environ["REPORT_URL"] + "/report")
+
+
+@app.get("/", summary="Каталог в браузере", response_class=FileResponse)
+def catalog():
+    return FileResponse("index.html", media_type="text/html")
+
+
+@app.get("/catalog.js", summary="Сценарий веб-клиента", response_class=FileResponse)
+def catalog_script():
+    return FileResponse("catalog.js", media_type="text/javascript")
