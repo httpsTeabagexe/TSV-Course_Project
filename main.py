@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymongo.errors import ConnectionFailure
 
+from api_client import read_json
 import storage
 from models import APIError, Project, ProjectInput, ProjectStatus, ValidationErrorResponse
 
@@ -115,3 +117,8 @@ def delete_project(project_id: UUID, request: Request) -> Response:
     if not storage.delete_project(request.app.state.projects, project_id):
         raise HTTPException(status_code=404, detail=PROJECT_NOT_FOUND)
     return Response(status_code=204)
+
+
+@app.get("/report", summary="Получить сводку сервиса отчётов", responses={502: {"model": APIError}})
+def report() -> dict[ProjectStatus, int]:
+    return read_json(os.environ["REPORT_URL"] + "/report")

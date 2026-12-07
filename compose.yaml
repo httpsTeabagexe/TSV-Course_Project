@@ -4,10 +4,18 @@ services:
     ports:
       - "127.0.0.1:${TSV_PORT:-8002}:8000"
     environment:
+      REPORT_URL: http://reports:8000
       MONGO_URI: mongodb://mongo:27017
     depends_on:
       mongo:
         condition: service_healthy
+  reports:
+    build: .
+    command: ["python", "-m", "uvicorn", "reports:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${TSV_REPORT_PORT:-8003}:8000"
   mongo:
     image: mongo:8.0
     volumes:
