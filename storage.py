@@ -1,7 +1,11 @@
 import os
 from contextlib import contextmanager
+from uuid import UUID, uuid4
 
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
+from pymongo.collection import Collection
+
+from models import Project, ProjectInput
 
 
 @contextmanager
@@ -12,3 +16,35 @@ def open_projects():
         projects = client["tsv_course_project"]["projects"]
         projects.create_index("id", unique=True)
         yield projects
+
+
+def list_projects(collection: Collection) -> list[Project]:
+    documents = collection.find({}, {"_id": 0}).sort("_id")
+    return [Project.model_validate(document) for document in documents]
+
+
+def get_project(collection: Collection, project_id: UUID) -> Project | None:
+    document = collection.find_one({"id": str(project_id)}, {"_id": 0})
+    return Project.model_validate(document) if document is not None else None
+
+
+def create_project(collection: Collection, data: ProjectInput) -> Project:
+    project = Project(id=uuid4(), **data.model_dump())
+    collection.insert_one(project.model_dump(mode="json"))
+    return project
+
+
+def replace_project(
+    collection: Collection, project_id: UUID, data: ProjectInput
+) -> Project | None:
+    document = collection.find_one_and_update(
+        {"id": str(project_id)},
+        {"$set": data.model_dump(mode="json")},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    return Project.model_validate(document) if document is not None else None
+
+
+def delete_project(collection: Collection, project_id: UUID) -> bool:
+    return collection.delete_one({"id": str(project_id)}).deleted_count == 1
