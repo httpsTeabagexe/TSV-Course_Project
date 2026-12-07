@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import ConnectionFailure
 
 import storage
-from models import APIError, Project, ProjectInput, ValidationErrorResponse
+from models import APIError, Project, ProjectInput, ProjectStatus, ValidationErrorResponse
 
 PROJECT_NOT_FOUND = "Проект не найден"
 DATABASE_UNAVAILABLE = "База данных недоступна"
@@ -71,8 +71,10 @@ async def database_unavailable(_request: Request, _error: ConnectionFailure) -> 
 
 
 @app.get("/projects", summary="Список проектов")
-def list_projects(request: Request) -> list[Project]:
-    return storage.list_projects(request.app.state.projects)
+def list_projects(
+    request: Request, q: str = "", technology: str = "", status: ProjectStatus | None = None
+) -> list[Project]:
+    return storage.list_projects(request.app.state.projects, q, technology, status)
 
 
 @app.get("/projects/{project_id}", summary="Открыть проект", responses=PROJECT_RESPONSES)

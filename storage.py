@@ -1,4 +1,5 @@
 import os
+import re
 from contextlib import contextmanager
 from uuid import UUID, uuid4
 
@@ -18,8 +19,15 @@ def open_projects():
         yield projects
 
 
-def list_projects(collection: Collection) -> list[Project]:
-    documents = collection.find({}, {"_id": 0}).sort("_id")
+def list_projects(collection: Collection, q: str, technology: str, status: str | None) -> list[Project]:
+    filters = {}
+    if q.strip():
+        filters["title"] = {"$regex": re.escape(q.strip()), "$options": "i"}
+    if technology.strip():
+        filters["technologies"] = {"$regex": "^" + re.escape(technology.strip()) + "$", "$options": "i"}
+    if status:
+        filters["status"] = status
+    documents = collection.find(filters, {"_id": 0}).sort("_id")
     return [Project.model_validate(document) for document in documents]
 
 
