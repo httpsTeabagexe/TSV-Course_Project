@@ -1,0 +1,47 @@
+name: Проверка каталога
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: docker compose up --build -d
+      - run: curl --retry 20 --retry-all-errors --retry-delay 2 -fsS http://localhost:8002/projects
+      - run: python tests/catalog_browser.py
+      - run: docker compose down && docker compose up -d
+      - run: curl --retry 20 --retry-all-errors --retry-delay 2 -fsS http://localhost:8002/projects
+      - name: Проверить сохранённую карточку, Swagger и удаление
+        shell: python
+        run: |
+          import json
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          api = "http://localhost:8002"
+          report = "http://localhost:8003"
+          for host in (api, report):
+              assert urlopen(host + "/docs").status == 200
+              assert json.load(urlopen(host + "/openapi.json"))["paths"]
+          projects = json.load(urlopen(api + "/projects"))
+          assert len(projects) == 1
+          project = projects[0]
+          assert project["status"] == "В работе" and project["technologies"] == ["FastAPI", "MongoDB"]
+          assert project["links"][0]["name"] == "Документация"
+          url = api + "/projects/" + project["id"]
+          assert urlopen(Request(url, method="DELETE")).status == 204
+          try:
+              urlopen(url)
+          except HTTPError as exc:
+              assert exc.code == 404
+          else:
+              raise AssertionError("Удалённая карточка доступна")
+          assert json.load(urlopen(report + "/report")) == dict.fromkeys(["В работе", "Запланирован", "Завершён"], 0)
+      - if: failure()
+        run: docker compose logs
