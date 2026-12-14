@@ -10,9 +10,10 @@ from pymongo.errors import ConnectionFailure
 
 from api_client import read_json
 import storage
-from models import APIError, Project, ProjectInput, ProjectStatus, ValidationErrorResponse
+from models import APIError, Project, ProjectInput, ProjectStatus, ProjectUpdate, ValidationErrorResponse
 
 PROJECT_NOT_FOUND = "Проект не найден"
+PROJECT_CONFLICT = "Карточка уже изменена. Откройте актуальную версию и повторите сохранение"
 DATABASE_UNAVAILABLE = "База данных недоступна"
 VALIDATION_RESPONSE = {
     422: {"model": ValidationErrorResponse, "description": "Ошибка в данных запроса"}
@@ -30,6 +31,10 @@ VALIDATION_MESSAGES = {
     "list_type": "Ожидается список",
     "string_type": "Ожидается строка",
     "string_too_short": "Введите непустое значение",
+    "string_pattern_mismatch": "Укажите значение в одну строку без переносов",
+    "int_type": "Ожидается целое число",
+    "int_parsing": "Ожидается целое число",
+    "greater_than_equal": "Значение должно быть не меньше 1",
     "literal_error": "Выберите статус: «Запланирован», «В работе» или «Завершён»",
     "url_type": "Введите адрес ссылки",
     "url_parsing": "Введите корректный URL",
@@ -97,11 +102,17 @@ def create_project(data: ProjectInput, request: Request) -> Project:
 @app.put(
     "/projects/{project_id}",
     summary="Сохранить проект",
-    description="Передайте все поля карточки, включая списки технологий и ссылок.",
-    responses=PROJECT_RESPONSES,
+    description="Передайте все поля карточки, включая списки технологий, ссылок и текущую версию.",
+    responses={
+        **PROJECT_RESPONSES,
+        409: {"model": APIError, "description": PROJECT_CONFLICT},
+    },
 )
-def replace_project(project_id: UUID, data: ProjectInput, request: Request) -> Project:
-    project = storage.replace_project(request.app.state.projects, project_id, data)
+def replace_project(project_id: UUID, data: ProjectUpdate, request: Request) -> Project:
+    try:
+        project = storage.replace_project(request.app.state.projects, project_id, data)
+    except storage.ProjectVersionConflict as exc:
+        raise HTTPException(status_code=409, detail=PROJECT_CONFLICT) from exc
     if project is None:
         raise HTTPException(status_code=404, detail=PROJECT_NOT_FOUND)
     return project
