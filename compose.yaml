@@ -1,5 +1,6 @@
 services:
   api:
+    container_name: tsv-course-project-api
     build: .
     ports:
       - "127.0.0.1:${TSV_PORT:-8002}:8000"
@@ -10,6 +11,7 @@ services:
       mongo:
         condition: service_healthy
   reports:
+    container_name: tsv-course-project-reports
     build: .
     command: ["python", "-m", "uvicorn", "reports:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
@@ -17,6 +19,7 @@ services:
     ports:
       - "127.0.0.1:${TSV_REPORT_PORT:-8003}:8000"
   mongo:
+    container_name: tsv-course-project-mongo
     image: mongo:8.0
     volumes:
       - mongo-data:/data/db
